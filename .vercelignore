@@ -1,0 +1,15 @@
+node_modules/
+.venv/
+venv/
+data/
+reports/
+dist/
+build/
+.env
+.env.*
+!.env.example
+public/assets/
+__pycache__/
+*.pyc
+*.db
+.DS_Store

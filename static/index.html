@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CYBERINT – IOC INTELLIGENCE</title>
+  <meta name="description" content="CYBERINT IOC Intelligence Platform for single and bulk VirusTotal IP reputation investigations." />
+  <meta property="og:title" content="CYBERINT – IOC INTELLIGENCE" />
+  <meta property="og:description" content="VirusTotal v3 IP investigation, 500-IP bulk Excel analysis, official analysis category counts, and persistent SQLite history." />
+  <meta property="og:type" content="website" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebar-backdrop" class="sidebar-backdrop" hidden></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-brand">
+        <div class="brand-lockup">
+          <span class="brand-mark" aria-hidden="true">◈</span>
+          <span class="brand-name">CYBERINT</span>
+        </div>
+        <p class="brand-subtitle">IOC INTELLIGENCE</p>
+      </div>
+
+      <nav class="sidebar-nav" role="tablist" aria-orientation="vertical">
+        <button type="button" class="nav-btn is-active" data-page="Investigation" role="tab" aria-selected="true">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="16.65" y1="16.65" x2="21" y2="21"></line>
+          </svg>
+          <span>Investigation</span>
+        </button>
+
+        <button type="button" class="nav-btn" data-page="Bulk Analysis" role="tab" aria-selected="false">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+            <line x1="9" y1="4" x2="9" y2="20"></line>
+          </svg>
+          <span>Bulk Analysis</span>
+        </button>
+
+        <button type="button" class="nav-btn" data-page="Dashboard" role="tab" aria-selected="false">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <rect x="3" y="12" width="4" height="8" rx="1"></rect>
+            <rect x="10" y="7" width="4" height="13" rx="1"></rect>
+            <rect x="17" y="4" width="4" height="16" rx="1"></rect>
+          </svg>
+          <span>Dashboard</span>
+        </button>
+
+        <button type="button" class="nav-btn" data-page="History" role="tab" aria-selected="false">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+            <path d="M3 3v5h5"></path>
+            <path d="M12 7v5l3 2"></path>
+          </svg>
+          <span>History</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <p class="footer-source">Threat Intelligence</p>
+        <p class="footer-provider">VirusTotal API v3</p>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="mobile-menu-btn" type="button" class="icon-btn mobile-only" aria-label="Open navigation menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20" aria-hidden="true">
+              <line x1="4" y1="6" x2="20" y2="6"></line>
+              <line x1="4" y1="12" x2="20" y2="12"></line>
+              <line x1="4" y1="18" x2="20" y2="18"></line>
+            </svg>
+          </button>
+          <span id="topbar-breadcrumb" class="breadcrumb">CYBERINT – IOC INTELLIGENCE / Investigation</span>
+        </div>
+        <div class="topbar-right">
+          <span id="api-key-notice" class="key-notice" hidden>VT_API_KEY not configured</span>
+          <button id="topbar-quick-action" type="button" class="btn btn-secondary btn-sm">View History</button>
+        </div>
+      </header>
+
+      <main class="main-content">
+        <div id="global-alert" class="alert-banner" role="alert" hidden>
+          <span id="global-alert-text"></span>
+          <button id="global-alert-close" type="button" class="alert-close" aria-label="Dismiss message">×</button>
+        </div>
+
+        <!-- 1. Investigation Page -->
+        <section id="page-investigation" class="page-view is-active" aria-labelledby="heading-investigation">
+          <div class="page-header">
+            <h1 id="heading-investigation" class="page-title">IP Investigation</h1>
+            <p class="page-subtitle">Query VirusTotal API v3 for official analysis category counts, network ownership, community reputation, and votes.</p>
+          </div>
+
+          <form id="single-form" class="panel search-panel" novalidate>
+            <div class="search-row">
+              <label for="single-ip-input" class="sr-only">IP Address</label>
+              <input
+                id="single-ip-input"
+                type="text"
+                class="text-input mono-input"
+                placeholder="Enter IPv4 or IPv6 address (e.g. 8.8.8.8)"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <button id="single-submit-btn" type="submit" class="btn btn-primary">Investigate</button>
+            </div>
+            <p class="helper-text">Queries <code>/api/v3/ip_addresses/{ip}</code> via backend. Supports IPv4 and IPv6 addresses.</p>
+          </form>
+
+          <div id="single-status-bar" class="status-line" aria-live="polite">Ready</div>
+
+          <div id="single-empty" class="panel empty-state">
+            <p class="empty-title">No active investigation</p>
+            <p class="empty-desc">Enter an IPv4 or IPv6 address above to inspect official VirusTotal engine counts, detection ratio, AS metadata, and community votes.</p>
+          </div>
+
+          <div id="single-loading" class="panel loading-state" hidden>
+            <div class="skeleton-line skeleton-lg"></div>
+            <div class="skeleton-grid">
+              <div class="skeleton-block"></div>
+              <div class="skeleton-block"></div>
+              <div class="skeleton-block"></div>
+              <div class="skeleton-block"></div>
+            </div>
+          </div>
+
+          <div id="single-result-view" class="result-container" hidden>
+            <!-- Primary Header Summary -->
+            <div class="panel summary-strip">
+              <div class="summary-main">
+                <div class="meta-line">
+                  <span id="res-ip-version" class="meta-label">IPv4</span>
+                  <span aria-hidden="true">·</span>
+                  <span id="res-timestamp" class="meta-label">UTC</span>
+                </div>
+                <h2 id="res-ip-address" class="ioc-headline mono-text"></h2>
+              </div>
+
+              <div class="summary-metrics">
+                <div class="metric-cell">
+                  <span class="metric-label">VirusTotal Detection Ratio</span>
+                  <span id="res-detection-ratio" class="metric-value mono-text">0/0 (0.00%)</span>
+                </div>
+                <div class="metric-cell">
+                  <span class="metric-label">Community Reputation</span>
+                  <span id="res-community-reputation" class="metric-value mono-text">0</span>
+                </div>
+                <div class="metric-cell">
+                  <span class="metric-label">CYBERINT Summary</span>
+                  <span id="res-cyberint-summary" class="metric-value">UNKNOWN</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Official VirusTotal Categories -->
+            <div class="cat-grid">
+              <div class="panel cat-card">
+                <span class="cat-label cat-malicious">MALICIOUS</span>
+                <span id="res-malicious-count" class="cat-count mono-text cat-malicious">0</span>
+                <span class="cat-sub">Engines flagging malicious</span>
+              </div>
+              <div class="panel cat-card">
+                <span class="cat-label cat-suspicious">SUSPICIOUS</span>
+                <span id="res-suspicious-count" class="cat-count mono-text cat-suspicious">0</span>
+                <span class="cat-sub">Engines flagging suspicious</span>
+              </div>
+              <div class="panel cat-card">
+                <span class="cat-label cat-harmless">HARMLESS</span>
+                <span id="res-harmless-count" class="cat-count mono-text cat-harmless">0</span>
+                <span class="cat-sub">Engines reporting harmless</span>
+              </div>
+              <div class="panel cat-card">
+                <span class="cat-label cat-undetected">UNDETECTED</span>
+                <span id="res-undetected-count" class="cat-count mono-text cat-undetected">0</span>
+                <span class="cat-sub">Engines with no verdict</span>
+              </div>
+            </div>
+
+            <!-- Detailed Attributes -->
+            <div class="two-col-grid">
+              <div class="panel detail-panel">
+                <h3 class="panel-title">Network &amp; Infrastructure</h3>
+                <dl class="kv-list">
+                  <div class="kv-row">
+                    <dt>IP Address</dt>
+                    <dd id="res-detail-ip" class="mono-text">—</dd>
+                  </div>
+                  <div class="kv-row">
+                    <dt>IP Version</dt>
+                    <dd id="res-detail-version">—</dd>
+                  </div>
+                  <div class="kv-row">
+                    <dt>Country</dt>
+                    <dd id="res-country">Unknown</dd>
+                  </div>
+                  <div class="kv-row">
+                    <dt>Continent</dt>
+                    <dd id="res-continent">Unknown</dd>
+                  </div>
+                  <div class="kv-row">
+                    <dt>Autonomous System (AS) Label</dt>
+                    <dd id="res-as-label">Unknown</dd>
+                  </div>
+                  <div class="kv-row">
+                    <dt>Network</dt>
+                    <dd id="res-network" class="mono-text">Unknown</dd>
+                  </div>
+                  <div class="kv-row">
+                    <dt>Owner</dt>
+                    <dd id="res-owner">Unknown</dd>
+                  </div>
+                </dl>
+              </div>
+
+              <div class="panel detail-panel">
+                <h3 class="panel-title">Reputation, Votes &amp; Display Rule</h3>
+                <dl class="kv-list">
+                  <div class="kv-row">
+                    <dt>VirusTotal Detection Ratio</dt>
+                    <dd id="res-detail-ratio" class="mono-text">0/0 (0.00%)</dd>
+                  </div>
+                  <div class="kv-row">
+                    <dt>Community Reputation</dt>
+                    <dd id="res-detail-reputation" class="mono-text">0</dd>
+                  </div>
+                  <div class="kv-row">
+                    <dt>Total Harmless Votes</dt>
+                    <dd id="res-harmless-votes" class="mono-text">0</dd>
+                  </div>
+                  <div class="kv-row">
+                    <dt>Total Malicious Votes</dt>
+                    <dd id="res-malicious-votes" class="mono-text">0</dd>
+                  </div>
+                  <div class="kv-row">
+                    <dt>Timeout / Failure / Unsupported</dt>
+                    <dd id="res-extra-stats" class="mono-text">0 / 0 / 0</dd>
+                  </div>
+                  <div class="kv-row">
+                    <dt>CYBERINT Summary</dt>
+                    <dd id="res-detail-summary">UNKNOWN</dd>
+                  </div>
+                </dl>
+                <p id="res-summary-note" class="rule-note"></p>
+              </div>
+            </div>
+
+            <div class="action-bar">
+              <button id="res-download-json" type="button" class="btn btn-secondary">Download JSON Report</button>
+              <button id="res-download-txt" type="button" class="btn btn-secondary">Download TXT Report</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Bulk Analysis Page -->
+        <section id="page-bulk" class="page-view" aria-labelledby="heading-bulk" hidden>
+          <div class="page-header">
+            <h1 id="heading-bulk" class="page-title">Bulk IP Analysis</h1>
+            <p class="page-subtitle">Import an Excel (.xlsx) file or paste up to 500 IP addresses. Duplicate IPs are deduplicated and invalid IPs are filtered prior to querying VirusTotal.</p>
+          </div>
+
+          <div class="panel bulk-controls-panel">
+            <p class="helper-text">Excel format: include a column named <strong>IP</strong>, <strong>IP Address</strong>, <strong>Address</strong>, <strong>IOC</strong>, or <strong>Indicator</strong> (or the first column will be used).</p>
+
+            <div class="bulk-toolbar">
+              <input id="bulk-file-input" type="file" accept=".xlsx" hidden />
+              <button id="bulk-import-btn" type="button" class="btn btn-secondary">Import Excel (.xlsx)</button>
+              <button id="bulk-paste-toggle-btn" type="button" class="btn btn-secondary">Paste IPs</button>
+              <button id="bulk-run-btn" type="button" class="btn btn-primary" disabled>Run Bulk Investigation</button>
+              <button id="bulk-stop-btn" type="button" class="btn btn-danger" hidden>Stop Scan</button>
+              <div class="toolbar-spacer"></div>
+              <button id="bulk-export-xlsx-btn" type="button" class="btn btn-secondary" disabled>Export Results (Excel)</button>
+              <button id="bulk-export-csv-btn" type="button" class="btn btn-secondary" disabled>Export Results (CSV)</button>
+            </div>
+
+            <div id="bulk-paste-box" class="paste-box" hidden>
+              <label for="bulk-paste-input" class="helper-text">Paste up to 500 IP addresses (one per line, or comma-separated):</label>
+              <textarea id="bulk-paste-input" class="textarea-input mono-input" rows="5" placeholder="8.8.8.8&#10;1.1.1.1&#10;9.9.9.9"></textarea>
+              <div class="paste-actions">
+                <button id="bulk-load-paste-btn" type="button" class="btn btn-secondary btn-sm">Load Pasted IPs</button>
+              </div>
+            </div>
+
+            <div id="bulk-progress-wrap" class="progress-wrap" hidden>
+              <div class="progress-meta">
+                <span id="bulk-progress-label">Scanning...</span>
+                <span id="bulk-progress-count" class="mono-text">0 / 0</span>
+              </div>
+              <div class="progress-track">
+                <div id="bulk-progress-fill" class="progress-fill"></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="bulk-status-line" class="status-line" aria-live="polite">No file imported.</div>
+
+          <div id="bulk-preview-panel" class="panel" hidden>
+            <div class="panel-header-row">
+              <h2 class="panel-title">Queued IP Addresses</h2>
+              <span id="bulk-queue-summary" class="helper-text mono-text">0 items</span>
+            </div>
+            <div id="bulk-queue-list" class="queue-preview mono-text"></div>
+          </div>
+
+          <div id="bulk-results-panel" class="panel table-panel" hidden>
+            <div class="panel-header-row">
+              <h2 class="panel-title">Bulk Scan Results</h2>
+              <span id="bulk-results-summary" class="helper-text mono-text">0 completed</span>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th class="num-col">No</th>
+                    <th>IP</th>
+                    <th>Country</th>
+                    <th>Continent</th>
+                    <th>AS Label</th>
+                    <th class="num-col">Detection Ratio</th>
+                    <th class="num-col">Malicious</th>
+                    <th class="num-col">Suspicious</th>
+                    <th class="num-col">Harmless</th>
+                    <th class="num-col">Undetected</th>
+                    <th class="num-col">Community Reputation</th>
+                    <th>CYBERINT Summary</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="bulk-results-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Dashboard Page -->
+        <section id="page-dashboard" class="page-view" aria-labelledby="heading-dashboard" hidden>
+          <div class="page-header">
+            <h1 id="heading-dashboard" class="page-title">Dashboard</h1>
+            <p class="page-subtitle">Aggregated VirusTotal analysis statistics and investigation activity from persistent SQLite storage.</p>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="panel kpi-card">
+              <span id="kpi-total-ips" class="kpi-value kpi-accent mono-text">0</span>
+              <span class="kpi-label">Total IPs Investigated</span>
+            </div>
+            <div class="panel kpi-card">
+              <span id="kpi-malicious" class="kpi-value cat-malicious mono-text">0</span>
+              <span class="kpi-label">Total Malicious Detections</span>
+            </div>
+            <div class="panel kpi-card">
+              <span id="kpi-suspicious" class="kpi-value cat-suspicious mono-text">0</span>
+              <span class="kpi-label">Total Suspicious Detections</span>
+            </div>
+            <div class="panel kpi-card">
+              <span id="kpi-harmless" class="kpi-value cat-harmless mono-text">0</span>
+              <span class="kpi-label">Total Harmless Results</span>
+            </div>
+            <div class="panel kpi-card">
+              <span id="kpi-undetected" class="kpi-value cat-undetected mono-text">0</span>
+              <span class="kpi-label">Total Undetected Results</span>
+            </div>
+          </div>
+
+          <div id="dashboard-empty" class="panel empty-state" hidden>
+            <p class="empty-title">No investigation data yet</p>
+            <p class="empty-desc">Run a single or bulk IP investigation first to populate category distributions, recent investigations, and most frequent IPs.</p>
+            <button id="dashboard-start-btn" type="button" class="btn btn-primary">Go to Investigation</button>
+          </div>
+
+          <div id="dashboard-charts-grid" class="dashboard-content" hidden>
+            <div class="panel detail-panel">
+              <div class="panel-header-row">
+                <h2 class="panel-title">Category Distribution (CYBERINT Summary)</h2>
+                <span class="helper-text">Counts of investigated IPs by display category</span>
+              </div>
+              <div id="dashboard-bar-chart" class="bar-chart"></div>
+            </div>
+
+            <div class="two-col-grid">
+              <div class="panel detail-panel">
+                <h2 class="panel-title">Recent Investigations</h2>
+                <div id="dashboard-recent-list" class="breakdown-list"></div>
+              </div>
+              <div class="panel detail-panel">
+                <h2 class="panel-title">Most Frequently Investigated IPs</h2>
+                <div id="dashboard-frequent-list" class="breakdown-list"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. History Page -->
+        <section id="page-history" class="page-view" aria-labelledby="heading-history" hidden>
+          <div class="page-header">
+            <h1 id="heading-history" class="page-title">Investigation History</h1>
+            <p class="page-subtitle">Persistent VirusTotal IP investigation records. Click any row to open full investigation details.</p>
+          </div>
+
+          <div class="panel history-toolbar-panel">
+            <div class="history-controls">
+              <div class="search-filter-group">
+                <label for="history-search-input" class="sr-only">Search by IP address</label>
+                <input
+                  id="history-search-input"
+                  type="search"
+                  class="text-input search-input"
+                  placeholder="Search by IP address..."
+                />
+              </div>
+
+              <div class="segmented-control" role="group" aria-label="Filter by category">
+                <button type="button" class="seg-btn is-active" data-category="ALL">All</button>
+                <button type="button" class="seg-btn" data-category="MALICIOUS">Malicious</button>
+                <button type="button" class="seg-btn" data-category="SUSPICIOUS">Suspicious</button>
+                <button type="button" class="seg-btn" data-category="HARMLESS">Harmless</button>
+                <button type="button" class="seg-btn" data-category="UNDETECTED">Undetected</button>
+              </div>
+
+              <div class="history-actions">
+                <button id="history-sort-date-btn" type="button" class="btn btn-secondary btn-sm">Date: Newest</button>
+                <button id="history-refresh-btn" type="button" class="btn btn-secondary btn-sm">Refresh</button>
+                <button id="history-clear-btn" type="button" class="btn btn-danger btn-sm">Clear History</button>
+              </div>
+            </div>
+
+            <div id="clear-confirm-bar" class="confirm-bar" hidden>
+              <span>Delete all saved investigation records from the database?</span>
+              <div class="confirm-actions">
+                <button id="confirm-clear-yes" type="button" class="btn btn-danger btn-sm">Confirm Clear</button>
+                <button id="confirm-clear-no" type="button" class="btn btn-secondary btn-sm">Cancel</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel table-panel">
+            <div id="history-empty" class="empty-inline" hidden>
+              <p class="empty-title">No matching history records</p>
+              <p class="empty-desc">Completed VirusTotal IP investigations appear here automatically and persist across restarts.</p>
+            </div>
+
+            <div id="history-table-wrap" class="table-scroll">
+              <table class="data-table sortable-table">
+                <thead>
+                  <tr>
+                    <th>IP Address</th>
+                    <th>Country</th>
+                    <th>AS Label</th>
+                    <th class="num-col">Detection Ratio</th>
+                    <th class="num-col">Malicious</th>
+                    <th class="num-col">Suspicious</th>
+                    <th class="num-col">Harmless</th>
+                    <th class="num-col">Undetected</th>
+                    <th class="num-col">Community Reputation</th>
+                    <th>CYBERINT Summary</th>
+                    <th id="th-sort-date" class="sortable-th is-sorted-desc">Investigation Date</th>
+                  </tr>
+                </thead>
+                <tbody id="history-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Detail Modal -->
+  <div id="detail-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <p class="meta-label">Complete IP Investigation Details</p>
+          <h2 id="modal-title" class="modal-title mono-text">IP</h2>
+        </div>
+        <button id="modal-close-btn" type="button" class="icon-btn" aria-label="Close details">×</button>
+      </div>
+      <div class="modal-body">
+        <pre id="modal-report-pre" class="report-pre"></pre>
+      </div>
+      <div class="modal-footer">
+        <button id="modal-download-json" type="button" class="btn btn-secondary">Download JSON</button>
+        <button id="modal-download-txt" type="button" class="btn btn-secondary">Download TXT</button>
+        <div class="toolbar-spacer"></div>
+        <button id="modal-delete-btn" type="button" class="btn btn-danger" hidden>Delete Record</button>
+        <button id="modal-close-footer-btn" type="button" class="btn btn-primary">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>
